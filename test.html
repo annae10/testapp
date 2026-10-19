@@ -1,0 +1,370 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Таблица</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f5f6fa;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #00000015;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #5577f9;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+        }
+
+        button {
+            border: none;
+            padding: 8px 12px;
+            margin: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .add-btn,
+        .save-btn {
+            background: #27ae60;
+        }
+
+        .edit-btn {
+            background: #2980b9;
+        }
+
+        .cancel-btn {
+            background: #7f8c8d;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+        }
+
+        .export-btn {
+            background: #8e44ad;
+            margin-top: 15px;
+        }
+
+        .actions {
+            white-space: nowrap;
+        }
+
+        #message {
+            margin-top: 12px;
+        }
+
+        pre {
+            padding: 15px;
+            background: #f1f3f5;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Таблица</h2>
+
+    <button class="add-btn" onclick="addRow()">
+        + Добавить запись
+    </button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Имя</th>
+                <th>Список значений</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <p id="message" role="status"></p>
+
+    <button class="export-btn" onclick="showData()">
+        Получить все данные
+    </button>
+
+    <h3>Результат</h3>
+    <pre id="output">Нажми «Получить все данные»</pre>
+
+</div>
+
+<script>
+
+    let records = [
+        {
+            id: 1,
+            name: "Note1",
+            description: "abc 'a', 'b', 'c'"
+        },
+        {
+            id: 2,
+            name: "Note2",
+            description: "abc 'x', 'y', 'z'"
+        }
+    ];
+
+    let nextId = 3;
+
+    function formatList(value) {
+        const items = value
+            .split(",")
+            .map(item => item.trim())
+            .filter(item => item !== "");
+
+        return "abc " + items
+            .map(item => "'" + item + "'")
+            .join(", ");
+    }
+
+    function parseList(value) {
+        return value
+            .replace(/^abc\s*/, "")
+            .replace(/'/g, "");
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById("tableBody");
+
+        tbody.replaceChildren();
+
+        records.forEach(record => {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = record.name;
+
+            const listCell = document.createElement("td");
+            listCell.textContent = record.description;
+
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "actions";
+
+            const editButton = document.createElement("button");
+            editButton.className = "edit-btn";
+            editButton.textContent = "Редактировать";
+            editButton.onclick = () => editRow(record.id);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-btn";
+            deleteButton.textContent = "Удалить";
+            deleteButton.onclick = () => deleteRow(record.id);
+
+            actionsCell.append(editButton, deleteButton);
+
+            row.append(nameCell, listCell, actionsCell);
+            tbody.appendChild(row);
+        });
+    }
+
+
+    // Добавление записи
+    function addRow() {
+        const record = {
+            id: nextId++,
+            name: "",
+            description: ""
+        };
+
+        records.push(record);
+
+        renderTable();
+        editRow(record.id);
+    }
+
+
+    // Редактирование записи
+    function editRow(id) {
+        const record = records.find(item => item.id === id);
+
+        if (!record) return;
+
+        const rows = Array.from(
+            document.querySelectorAll("#tableBody tr")
+        );
+
+        const index = records.findIndex(item => item.id === id);
+        const row = rows[index];
+
+        row.replaceChildren();
+
+        // Поле имени
+        const nameCell = document.createElement("td");
+        const nameInput = document.createElement("input");
+
+        nameInput.type = "text";
+        nameInput.value = record.name;
+        nameInput.placeholder = "Введите имя";
+
+        nameCell.appendChild(nameInput);
+
+        // Поле списка
+        const listCell = document.createElement("td");
+        const listInput = document.createElement("input");
+
+        listInput.type = "text";
+        listInput.value = parseList(record.abc);
+        listInput.placeholder = "a, b, c";
+
+        listCell.appendChild(listInput);
+
+        // Кнопки
+        const actionsCell = document.createElement("td");
+        actionsCell.className = "actions";
+
+        const saveButton = document.createElement("button");
+        saveButton.className = "save-btn";
+        saveButton.textContent = "Сохранить";
+
+        saveButton.onclick = () => {
+            saveRow(id, nameInput.value, listInput.value);
+        };
+
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "cancel-btn";
+        cancelButton.textContent = "Отмена";
+
+        cancelButton.onclick = () => cancelEdit(id);
+
+        actionsCell.append(saveButton, cancelButton);
+
+        row.append(nameCell, listCell, actionsCell);
+
+        nameInput.focus();
+    }
+
+
+    // Сохранение записи
+    function saveRow(id, nameValue, listValue) {
+        const name = nameValue.trim();
+
+        if (!name) {
+            showMessage("Введите имя!", true);
+            return;
+        }
+
+        const record = records.find(item => item.id === id);
+
+        if (!record) return;
+
+        // Сохраняем список как обычную строку
+        record.name = name;
+        record.description = formatList(listValue);
+
+        renderTable();
+
+        showMessage("Запись сохранена");
+    }
+
+
+    // Отмена редактирования
+    function cancelEdit(id) {
+        const record = records.find(item => item.id === id);
+
+        // Если это новая пустая запись, удаляем её
+        if (record && record.name === "" && record.description === "") {
+            records = records.filter(item => item.id !== id);
+        }
+
+        renderTable();
+
+        showMessage("Изменения отменены");
+    }
+
+
+    // Удаление записи
+    function deleteRow(id) {
+        if (!confirm("Вы действительно хотите удалить запись?")) {
+            return;
+        }
+
+        records = records.filter(item => item.id !== id);
+
+        renderTable();
+
+        showMessage("Запись удалена");
+    }
+
+
+    // Вывод всех записей
+    function showData() {
+        const data = records.map(record => ({
+            name: record.name,
+            description: record.description
+        }));
+
+        document.getElementById("output").textContent =
+            JSON.stringify(data, null, 2);
+    }
+
+
+    // Уведомления
+    function showMessage(text, isError = false) {
+        const message = document.getElementById("message");
+
+        message.textContent = text;
+        message.style.color = isError ? "#e74c3c" : "#27ae60";
+    }
+
+
+    // Первоначальное отображение
+    renderTable();
+
+</script>
+
+</body>
+</html>
